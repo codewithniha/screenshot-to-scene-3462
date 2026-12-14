@@ -12,6 +12,16 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { MotionConfig } from "framer-motion";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ConnectionProvider } from "@/context/ConnectionContext";
+import { SessionProvider } from "@/context/SessionContext";
+import {
+  PREFERENCES_BOOT_SCRIPT,
+  PreferencesProvider,
+  usePreferences,
+} from "@/context/ThemeContext";
 
 function NotFoundComponent() {
   return (
@@ -75,27 +85,30 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
+    // Each content route sets its own head(). Never add og:image or twitter:image here.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "SilentSpeak AI" },
+      { name: "description", content: "Communication beyond sound. A visual speech recognition platform that turns silent lip movements into spoken phrases." },
+      { name: "author", content: "SilentSpeak AI" },
+      { property: "og:title", content: "SilentSpeak AI" },
+      { property: "og:description", content: "Communication beyond sound. A visual speech recognition platform that turns silent lip movements into spoken phrases." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -106,9 +119,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: PREFERENCES_BOOT_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -123,8 +137,32 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <PreferencesProvider>
+        <ConnectionProvider>
+          <SessionProvider>
+            <AppChrome />
+          </SessionProvider>
+        </ConnectionProvider>
+      </PreferencesProvider>
     </QueryClientProvider>
+  );
+}
+
+function AppChrome() {
+  const { preferences, resolvedTheme } = usePreferences();
+  return (
+    <MotionConfig reducedMotion={preferences.reducedMotion ? "always" : "user"}>
+      <TooltipProvider delayDuration={300}>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-lifted"
+        >
+          Skip to content
+        </a>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster theme={resolvedTheme} position="bottom-right" />
+      </TooltipProvider>
+    </MotionConfig>
   );
 }
